@@ -40,7 +40,7 @@ jobs:
       - name: Push repo to AWS CodeCommit
         run: |
           git remote add aws-codecommit "https://git-codecommit.${{ secrets.AWS_REGION }}.amazonaws.com/v1/repos/${{ inputs.repo }}"
-          git push aws-codecommit main
+          git push --force aws-codecommit main
           git checkout $(git log --branches -1 --pretty=format:"%H")
           git branch -D main
           git push --tags --force --prune aws-codecommit "refs/remotes/origin/*:refs/heads/*"
