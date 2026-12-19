@@ -15,6 +15,9 @@ jobs:
   backup-repo:
     name: ${{ inputs.repo }}
     runs-on: ubuntu-22.04
+    permissions:
+      id-token: write
+      contents: read
 
     steps:
       - name: Checkout repo
@@ -23,16 +26,20 @@ jobs:
           repository: exercism/${{ inputs.repo }}
           fetch-depth: 0 # Fetch the entire history to backup everyting
 
-      - name: Setup SSH for AWS CodeCommit
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/github-backup
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Setup Git credentials for AWS CodeCommit
         run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.AWS_CODECOMMIT_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -t rsa git-codecommit.${{ secrets.AWS_REGION }}.amazonaws.com >> ~/.ssh/known_hosts
+          git config --global "credential.https://git-codecommit.${{ secrets.AWS_REGION }}.amazonaws.com.helper" '!aws codecommit credential-helper $@'
+          git config --global "credential.https://git-codecommit.${{ secrets.AWS_REGION }}.amazonaws.com.UseHttpPath" true
 
       - name: Push repo to AWS CodeCommit
         run: |
-          git remote add aws-codecommit "ssh://${{ secrets.AWS_CODECOMMIT_SSH_PRIVATE_KEY_ID }}@git-codecommit.${{ secrets.AWS_REGION }}.amazonaws.com/v1/repos/${{ inputs.repo }}"
+          git remote add aws-codecommit "https://git-codecommit.${{ secrets.AWS_REGION }}.amazonaws.com/v1/repos/${{ inputs.repo }}"
           git push aws-codecommit main
           git checkout $(git log --branches -1 --pretty=format:"%H")
           git branch -D main
