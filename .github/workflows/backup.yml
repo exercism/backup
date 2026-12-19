@@ -40,7 +40,23 @@ jobs:
       - name: Push repo to AWS CodeCommit
         run: |
           git remote add aws-codecommit "https://git-codecommit.${{ secrets.AWS_REGION }}.amazonaws.com/v1/repos/${{ inputs.repo }}"
-          git push aws-codecommit main
+
+          old_main=$(git ls-remote aws-codecommit refs/heads/main)
+          old_main=${old_main%%[[:space:]]*}
+          new_main=$(git rev-parse main)
+
+          if [ -z "${old_main}" ] || git merge-base --is-ancestor "${old_main}" "${new_main}" 2>/dev/null; then
+            git push aws-codecommit main
+          else
+            # main was rewritten on GitHub. Keep the old main as a tag in CodeCommit before replacing it.
+            archive="archive/main-$(date -u +%Y-%m-%d)-${old_main:0:12}"
+            echo "main on GitHub no longer contains main in CodeCommit."
+            echo "Archiving the old main (${old_main}) as the tag ${archive}, then pushing the new main (${new_main})."
+            git fetch --no-tags aws-codecommit refs/heads/main
+            git push aws-codecommit "${old_main}:refs/tags/${archive}"
+            git push --force-with-lease="refs/heads/main:${old_main}" aws-codecommit main
+          fi
+
           git checkout $(git log --branches -1 --pretty=format:"%H")
           git branch -D main
-          git push --tags --force --prune aws-codecommit "refs/remotes/origin/*:refs/heads/*"
+          git push --tags --force --prune aws-codecommit "refs/remotes/origin/*:refs/heads/*" "^refs/tags/archive/main-*"
