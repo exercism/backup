@@ -35,6 +35,9 @@ jobs:
     name: Backup repo
     needs: [validate-repo]
     if: needs.validate-repo.outputs.is-public == 'true'
+    permissions:
+      id-token: write
+      contents: read
     uses: exercism/backup/.github/workflows/backup.yml@main
     with:
       repo: ${{ github.event.inputs && github.event.inputs.repo || github.event.client_payload.repo }}

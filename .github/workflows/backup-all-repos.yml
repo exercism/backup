@@ -15,13 +15,15 @@ jobs:
   create-codecommit-repos:
     name: Create CodeCommit repos
     runs-on: ubuntu-22.04
+    permissions:
+      id-token: write
+      contents: read
 
     steps:
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v2
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-          aws-access-key-id: ${{ secrets.AWS_CODECOMMIT_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_CODECOMMIT_ACCESS_KEY }}
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/github-backup
           aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Create repos
@@ -79,6 +81,9 @@ jobs:
     needs:
       - create-codecommit-repos
       - fetch-github-repos
+    permissions:
+      id-token: write
+      contents: read
 
     strategy:
       fail-fast: false
@@ -96,6 +101,9 @@ jobs:
     needs:
       - create-codecommit-repos
       - fetch-github-repos
+    permissions:
+      id-token: write
+      contents: read
 
     strategy:
       fail-fast: false
@@ -113,6 +121,9 @@ jobs:
     needs:
       - create-codecommit-repos
       - fetch-github-repos
+    permissions:
+      id-token: write
+      contents: read
 
     strategy:
       fail-fast: false
